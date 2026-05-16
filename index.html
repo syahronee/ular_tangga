@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ular Tangga Tantangan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;800&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #1e293b;
+            /* Slate 800 */
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        h1,
+        h2,
+        h3,
+        .font-title {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        .board-container {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            position: relative;
+            background: #fff;
+            border: 4px solid #334155;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+
+        #image-layer {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .board-image {
+            position: absolute;
+            transform-origin: left center;
+            object-fit: fill;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .cell {
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-start;
+            padding: 2px 4px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: rgba(0, 0, 0, 0.6);
+            position: relative;
+        }
+
+        .cell-even {
+            background-color: #fdf2f8;
+        }
+
+        /* Pink-ish */
+        .cell-odd {
+            background-color: #f0fdf4;
+        }
+
+        /* Green-ish */
+
+        .pawn {
+            position: absolute;
+            width: 6%;
+            height: 6%;
+            border-radius: 50%;
+            z-index: 30;
+            transition: all 0.4s ease-in-out;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            border: 2px solid white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            transform: translate(-50%, -50%);
+        }
+
+        #pawn-1 {
+            background-color: #ef4444;
+        }
+
+        /* Red */
+        #pawn-2 {
+            background-color: #3b82f6;
+        }
+
+        /* Blue */
+        .dice-shake {
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes shake {
+            0% {
+                transform: translate(1px, 1px) rotate(0deg);
+            }
+
+            10% {
+                transform: translate(-1px, -2px) rotate(-10deg);
+            }
+
+            20% {
+                transform: translate(-3px, 0px) rotate(10deg);
+            }
+
+            30% {
+                transform: translate(3px, 2px) rotate(0deg);
+            }
+
+            40% {
+                transform: translate(1px, -1px) rotate(10deg);
+            }
+
+            50% {
+                transform: translate(-1px, 2px) rotate(-10deg);
+            }
+
+            60% {
+                transform: translate(-3px, 1px) rotate(0deg);
+            }
+
+            70% {
+                transform: translate(3px, 1px) rotate(-10deg);
+            }
+
+            80% {
+                transform: translate(-1px, -1px) rotate(10deg);
+            }
+
+            90% {
+                transform: translate(1px, 2px) rotate(0deg);
+            }
+
+            100% {
+                transform: translate(1px, -2px) rotate(-10deg);
+            }
+        }
+
+        /* Modal pop-up styling */
+        .modal-overlay {
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+
+<body class="text-slate-800 h-screen w-screen overflow-hidden flex justify-center bg-slate-900">
+    <div class="max-w-md w-full h-full flex flex-col bg-slate-100 relative shadow-2xl">
+
+        <!-- Header -->
+        <header class="p-4 bg-indigo-600 text-white text-center shadow-md z-10 flex flex-col gap-2">
+            <h1 class="text-2xl tracking-wide">ULAR TANGGA</h1>
+
+            <div class="flex justify-between items-center bg-indigo-800 rounded-full p-1 border-2 border-indigo-500">
+                <div id="status-p1"
+                    class="flex-1 text-center py-2 rounded-full bg-red-500 text-white font-bold transition-all duration-300">
+                    🔴 Player 1
+                </div>
+                <div class="px-2 font-title text-sm opacity-80">VS</div>
+                <div id="status-p2"
+                    class="flex-1 text-center py-2 rounded-full text-slate-300 font-bold transition-all duration-300">
+                    🔵 Player 2
+                </div>
+            </div>
+        </header>
+        <!-- Game Board Area -->
+        <main class="flex-1 p-4 flex flex-col justify-center items-center relative">
+            <div class="board-container" id="board-container">
+                <div class="board-grid" id="board-grid"></div>
+                <div id="image-layer"></div>
+                <div id="pawn-1" class="pawn">🔴</div>
+                <div id="pawn-2" class="pawn">🔵</div>
+            </div>
+            <p class="text-xs text-slate-400 mt-3 text-center">Garis Hijau = Tangga 🪜 | Garis Merah = Ular 🐍</p>
+        </main>
+        <!-- Footer / Controls -->
+        <footer class="p-4 bg-white rounded-t-3xl shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.1)] z-10">
+            <div class="flex items-center justify-between">
+                <div class="flex flex-col items-center">
+                    <span class="text-sm font-bold text-slate-500 mb-1">Dadu</span>
+                    <div id="dice"
+                        class="w-16 h-16 bg-white border-4 border-slate-800 rounded-xl flex items-center justify-center text-4xl shadow-md font-title text-slate-800">
+                        🎲
+                    </div>
+                </div>
+
+                <div class="flex-1 ml-6 text-center">
+                    <button id="btn-roll"
+                        class="w-full bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-title text-xl py-4 rounded-2xl shadow-[0_6px_0_#4338ca] active:shadow-[0_0px_0_#4338ca] active:translate-y-[6px] transition-all">
+                        KOCOK DADU
+                    </button>
+                    <p id="turn-text" class="mt-3 font-bold text-indigo-700">Giliran: Player 1 🔴</p>
+                </div>
+            </div>
+        </footer>
+        <!-- Dare Modal (Hidden by default) -->
+        <div id="dare-modal"
+            class="fixed inset-0 bg-slate-900/80 modal-overlay hidden z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 w-full max-w-sm text-center shadow-2xl transform scale-95 transition-transform duration-300 border-4 border-indigo-500"
+                id="modal-content">
+                <div class="text-5xl mb-4" id="modal-icon">📜</div>
+                <h2 class="text-2xl font-title text-indigo-700 mb-2" id="modal-title">Kotak No. 10</h2>
+                <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-100 mb-6">
+                    <p class="text-lg font-bold text-slate-700" id="modal-desc">Push up 1x</p>
+                </div>
+                <button id="btn-modal-ok"
+                    class="w-full bg-green-500 hover:bg-green-400 text-white font-title text-lg py-3 rounded-xl shadow-[0_5px_0_#16a34a] active:shadow-none active:translate-y-[5px] transition-all">
+                    SAYA SUDAH LAKUKAN!
+                </button>
+            </div>
+        </div>
+
+        <!-- Win Modal -->
+        <div id="win-modal"
+            class="fixed inset-0 bg-slate-900/90 modal-overlay hidden z-50 flex items-center justify-center p-4">
+            <div
+                class="bg-gradient-to-b from-yellow-300 to-yellow-500 rounded-3xl p-6 w-full max-w-sm text-center shadow-2xl border-4 border-white">
+                <div class="text-6xl mb-2">🏆</div>
+                <h2 class="text-4xl font-title text-white drop-shadow-md mb-2">SELAMAT!</h2>
+                <p class="text-xl font-bold text-yellow-900 mb-6" id="win-desc">Player 1 Menang!</p>
+                <button id="btn-restart"
+                    class="w-full bg-white text-yellow-600 font-title text-xl py-3 rounded-xl shadow-[0_5px_0_#d97706] active:shadow-none active:translate-y-[5px] transition-all">
+                    MAIN LAGI
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+        // Game Configuration & State
+        const BOARD_SIZE = 100;
+        const GRID_ROWS = 10;
+        const GRID_COLS = 10;
+
+        // Ladders: Start (bottom) -> End (top)
+        const LADDERS = {
+            4: 14,
+            9: 31,
+            20: 38,
+            28: 84,
+            40: 59,
+            51: 67,
+            63: 81,
+            71: 91
+        };
+        // Snakes: Start (head) -> End (tail)
+        const SNAKES = {
+            17: 7,
+            54: 34,
+            62: 19,
+            64: 60,
+            87: 24,
+            93: 73,
+            95: 75,
+            99: 78
+        };
+        // Custom specific rules for the board
+        const SPECIFIC_DARES = {
+            5: "Cium kening lawan",
+            10: "Nen ke lawan selama 5 detik!",
+            15: "Gombalin lawan mainmu.",
+            23: "Cium ketiak lawan selama 5 detik!",
+            31: "Cium leher lawan selama 5 detik!",
+            45: "Minum segelas air putih sampai habis.",
+            52: "Jewer pipi lawan selama 5 detik!",
+            68: "Pijat bahu lawan mainmu selama 30 detik.",
+            74: "Elus alat kelamin lawan selama 20 detik!",
+            81: "Pegang susu lawan selama 10 detik!",
+            88: "Gesekkan alat kelaminmu ke alat kelamin lawan selama 10 detik!",
+            92: "Tempelkan kelaminmu ke pantat lawan selama 10 detik!",
+            97: "Hore-hore sampai puas!",
+            98: "Hore-hore sampai puas!"
+        };
+        // Fallback generic rules randomly assigned to empty squares
+        const GENERIC_DARES = [
+            "Aman! Kamu boleh istirahat di kotak ini.",
+            "Pegang bokong lawan selama 5 detik.",
+            "Buat lawan terangsang selama 10 detik.",
+            "Cipokan selama 5 detik.",
+            "Aman! Keberuntungan ada di pihakmu.",
+            "Nen ke lawan selama 10 detik!",
+            "Gesekkan alat kelaminmu ke alat kelamin lawan selama 20 detik!",
+            "Cium pipi lawan sebanyak 5 kali!",
+            "Cium kening lawan sebanyak 3 kali!"
+        ];
+        let state = {
+            players: [0, 0], // Player positions. 0 is start.
+            turn: 0,         // 0 for Player 1, 1 for Player 2
+            isMoving: false
+        };
+        // DOM Elements
+        const boardGrid = document.getElementById('board-grid');
+        const pawnElements = [document.getElementById('pawn-1'), document.getElementById('pawn-2')];
+        const diceEl = document.getElementById('dice');
+        const btnRoll = document.getElementById('btn-roll');
+        const statusP1 = document.getElementById('status-p1');
+        const statusP2 = document.getElementById('status-p2');
+        const turnText = document.getElementById('turn-text');
+
+        // Modal Elements
+        const dareModal = document.getElementById('dare-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDesc = document.getElementById('modal-desc');
+        const btnModalOk = document.getElementById('btn-modal-ok');
+
+        const winModal = document.getElementById('win-modal');
+        const winDesc = document.getElementById('win-desc');
+        const btnRestart = document.getElementById('btn-restart');
+        function initBoard() {
+            boardGrid.innerHTML = '';
+            // Generate cells 1 to 100 in zigzag pattern
+            // Row 0 (top in HTML grid, but represents 91-100)
+            for (let row = 9; row >= 0; row--) {
+                for (let col = 0; col < 10; col++) {
+                    // Calculate actual square number based on zigzag
+                    let squareNum;
+                    if (row % 2 === 0) {
+                        // Left to Right (e.g. 1-10, 21-30)
+                        squareNum = (row * 10) + col + 1;
+                    } else {
+                        // Right to Left (e.g. 11-20, 31-40)
+                        squareNum = (row * 10) + (9 - col) + 1;
+                    }
+                    const cell = document.createElement('div');
+                    cell.className = `cell ${squareNum % 2 === 0 ? 'cell-even' : 'cell-odd'}`;
+                    cell.id = `cell-${squareNum}`;
+                    cell.innerText = squareNum;
+                    boardGrid.appendChild(cell);
+                }
+            }
+            // Draw snakes and ladders after a brief delay to ensure layout is done
+            updatePawnPositions();
+            setTimeout(() => {
+                drawConnections();
+            }, 100);
+        }
+        function getCellCenter(cellNum) {
+            const cell = document.getElementById(`cell-${cellNum}`);
+            if (!cell) return null;
+
+            // Get relative to board-container
+            const containerRect = document.getElementById('board-container').getBoundingClientRect();
+            const cellRect = cell.getBoundingClientRect();
+
+            return {
+                x: cellRect.left - containerRect.left + (cellRect.width / 2),
+                y: cellRect.top - containerRect.top + (cellRect.height / 2)
+            };
+        }
+
+        function drawConnections() {
+            const layer = document.getElementById("image-layer");
+            layer.innerHTML = "";
+
+            // Tangga
+            for (const [start, end] of Object.entries(LADDERS)) {
+                createBoardImage(start, end, "assets/ladder1.png", 0.9);
+            }
+
+            // Ular
+            for (const [start, end] of Object.entries(SNAKES)) {
+                createBoardImage(start, end, "assets/snake1.png", 1.1);
+            }
+        }
+
+        function createBoardImage(startNum, endNum, imageSrc, thickness = 1) {
+            const start = getCellCenter(Number(startNum));
+            const end = getCellCenter(Number(endNum));
+
+            if (!start || !end) return;
+
+            const layer = document.getElementById("image-layer");
+
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+
+            // Jarak horizontal-vertikal riil (Hipotenusa)
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+            const img = document.createElement("img");
+            img.src = imageSrc;
+            img.className = "board-image";
+
+            // 1. Lebar harus murni mengikuti jarak (distance), jangan dikali thickness kurang dari 1
+            img.style.width = `${distance}px`;
+
+            // Skala ketebalan vertikal diatur di height atau via transform scale jika perlu
+            const baseHeight = 24; // Sesuaikan tinggi aset gambar agar terlihat proporsional
+            img.style.height = `${baseHeight * thickness}px`;
+
+            // 2. Tentukan posisi top kiri awal
+            img.style.left = `${start.x}px`;
+
+            // 3. Geser top ke atas setengah dari tinggi gambar agar titik rotasi pas di tengah (Y-axis)
+            img.style.top = `${start.y - (baseHeight * thickness / 2)}px`;
+
+            // 4. Pastikan transform-origin berada di ujung kiri tengah asset
+            img.style.transformOrigin = "left center";
+            img.style.transform = `rotate(${angle}deg)`;
+
+            layer.appendChild(img);
+        }
+
+        function updatePawnPositions() {
+            state.players.forEach((pos, index) => {
+                const pawn = pawnElements[index];
+                if (pos === 0) {
+                    // Starting position (bottom left corner outside board essentially)
+                    pawn.style.left = '5%';
+                    pawn.style.top = '105%';
+                } else {
+                    const posCoords = getCellCenter(pos);
+                    if (posCoords) {
+                        // Offset slightly so pawns don't overlap completely
+                        const offsetX = index === 0 ? -10 : 10;
+                        const offsetY = index === 0 ? -10 : 10;
+                        // Use percentage to keep it responsive
+                        const container = document.getElementById('board-container');
+                        const xPerc = ((posCoords.x + offsetX) / container.offsetWidth) * 100;
+                        const yPerc = ((posCoords.y + offsetY) / container.offsetHeight) * 100;
+
+                        pawn.style.left = `${xPerc}%`;
+                        pawn.style.top = `${yPerc}%`;
+                    }
+                }
+            });
+            updateTurnUI();
+        }
+        function updateTurnUI() {
+            if (state.turn === 0) {
+                statusP1.classList.remove('bg-slate-700', 'text-slate-300');
+                statusP1.classList.add('bg-red-500', 'text-white');
+                statusP2.classList.remove('bg-blue-500', 'text-white');
+                statusP2.classList.add('bg-slate-700', 'text-slate-300');
+                turnText.innerHTML = "Giliran: Player 1 🔴";
+                turnText.className = "mt-3 font-bold text-red-600";
+                btnRoll.className = "w-full bg-red-600 hover:bg-red-500 active:bg-red-700 text-white font-title text-xl py-4 rounded-2xl shadow-[0_6px_0_#b91c1c] active:shadow-[0_0px_0_#b91c1c] active:translate-y-[6px] transition-all";
+            } else {
+                statusP2.classList.remove('bg-slate-700', 'text-slate-300');
+                statusP2.classList.add('bg-blue-500', 'text-white');
+                statusP1.classList.remove('bg-red-500', 'text-white');
+                statusP1.classList.add('bg-slate-700', 'text-slate-300');
+                turnText.innerHTML = "Giliran: Player 2 🔵";
+                turnText.className = "mt-3 font-bold text-blue-600";
+                btnRoll.className = "w-full bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-title text-xl py-4 rounded-2xl shadow-[0_6px_0_#1d4ed8] active:shadow-[0_0px_0_#1d4ed8] active:translate-y-[6px] transition-all";
+            }
+        }
+        btnRoll.addEventListener('click', async () => {
+            if (state.isMoving) return;
+            state.isMoving = true;
+
+            // Dice animation
+            diceEl.classList.add('dice-shake');
+            let rollInterval = setInterval(() => {
+                diceEl.innerText = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][Math.floor(Math.random() * 6)];
+            }, 100);
+            // Wait for 1 second of shaking
+            await new Promise(r => setTimeout(r, 800));
+
+            clearInterval(rollInterval);
+            diceEl.classList.remove('dice-shake');
+
+            // Actual roll logic
+            const diceValue = Math.floor(Math.random() * 6) + 1;
+            const diceFaces = { 1: '⚀', 2: '⚁', 3: '⚂', 4: '⚃', 5: '⚄', 6: '⚅' };
+            diceEl.innerText = diceFaces[diceValue];
+            await movePawn(diceValue);
+        });
+        async function movePawn(steps) {
+            let playerIdx = state.turn;
+            let currentPos = state.players[playerIdx];
+            let targetPos = currentPos + steps;
+            // Step by step animation
+            for (let i = 1; i <= steps; i++) {
+                if (currentPos + i > 100) break; // Don't exceed 100
+                state.players[playerIdx] = currentPos + i;
+                updatePawnPositions();
+                await new Promise(r => setTimeout(r, 400)); // Delay between steps
+            }
+            let finalPos = state.players[playerIdx];
+            let extraMessage = "";
+            // Check Win
+            if (finalPos === 100) {
+                showWinModal();
+                return;
+            }
+            // Check Snakes and Ladders
+            await new Promise(r => setTimeout(r, 300)); // pause before snake/ladder action
+
+            if (LADDERS[finalPos]) {
+                extraMessage = "Yey! Naik Tangga 🪜. ";
+                state.players[playerIdx] = LADDERS[finalPos];
+                updatePawnPositions();
+                await new Promise(r => setTimeout(r, 600));
+            } else if (SNAKES[finalPos]) {
+                extraMessage = "Waduh! Digigit Ular 🐍. ";
+                state.players[playerIdx] = SNAKES[finalPos];
+                updatePawnPositions();
+                await new Promise(r => setTimeout(r, 600));
+            }
+            finalPos = state.players[playerIdx];
+
+            // Get dare rule and show modal
+            const dareText = getDare(finalPos);
+            showDareModal(finalPos, extraMessage + dareText);
+        }
+        function getDare(cellNum) {
+            if (SPECIFIC_DARES[cellNum]) {
+                return SPECIFIC_DARES[cellNum];
+            }
+            // Seeded randomness based on cell number to ensure consistency
+            const idx = (cellNum * 7) % GENERIC_DARES.length;
+            return GENERIC_DARES[idx];
+        }
+        function showDareModal(cellNum, text) {
+            modalTitle.innerText = `Kotak No. ${cellNum}`;
+            modalDesc.innerText = text;
+            dareModal.classList.remove('hidden');
+        }
+        btnModalOk.addEventListener('click', () => {
+            dareModal.classList.add('hidden');
+            // Switch Turn
+            state.turn = state.turn === 0 ? 1 : 0;
+            state.isMoving = false;
+            updateTurnUI();
+            diceEl.innerText = '🎲'; // Reset dice visually
+        });
+        function showWinModal() {
+            const winner = state.turn === 0 ? "Player 1 🔴" : "Player 2 🔵";
+            winDesc.innerText = `${winner} Memenangkan Permainan!`;
+            winModal.classList.remove('hidden');
+        }
+        btnRestart.addEventListener('click', () => {
+            winModal.classList.add('hidden');
+            state.players = [0, 0];
+            state.turn = 0;
+            state.isMoving = false;
+            diceEl.innerText = '🎲';
+            updatePawnPositions();
+        });
+        // Handle window resize to redraw SVG correctly
+        window.addEventListener('resize', () => {
+            updatePawnPositions();
+            drawConnections();
+        });
+        // Initialize Game On Load
+        window.onload = () => {
+            initBoard();
+        };
+    </script>
+</body>
+
+</html>
